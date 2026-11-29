@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from chronos import __main__ as cli
-from chronos import config, notify, render, scan, stats
+from chronos import config, notify, render, scan, stats, status
 from chronos.demo import commits as demo_commits
 from chronos.scan import Commit
 from chronos.web import Cache, create_app
@@ -291,3 +291,26 @@ def test_config_lang():
     assert config.parse({"lang": "tr"}).lang == "tr"
     with pytest.raises(config.ConfigError):
         config.parse({"lang": "de"})
+
+
+# --- status file --------------------------------------------------------------------
+
+def test_status_snapshot_has_counts_and_names_only():
+    s = cli.build(None, True, 60, NOW)
+    snap = status.snapshot(s, NOW)
+    assert snap["today"] == "2026-11-27" and len(snap["last_7_days"]) == 7
+    assert snap["last_7_days"][-1] == snap["today_commits"]
+    assert set(snap["streak"]) == {"current", "today_done", "longest"}
+    assert len(snap["this_week"]["top"]) <= 3 and set(snap["this_week"]["top"][0]) == {"repo", "commits"}
+    text = json.dumps(snap)
+    assert "subject" not in text and "@" not in text and "added" not in text
+
+
+def test_status_save_is_atomic_and_private(tmp_path, capsys):
+    out = tmp_path / "state" / "status.json"
+    assert cli.main(["--demo", "--days", "30", "status", "--save", str(out)]) == 0
+    assert json.loads(out.read_text())["demo"] is True
+    assert out.stat().st_mode & 0o077 == 0
+    assert [p.name for p in out.parent.iterdir()] == ["status.json"]
+    assert cli.main(["--demo", "status"]) == 0
+    assert json.loads(capsys.readouterr().out)["streak"]["current"] >= 0
