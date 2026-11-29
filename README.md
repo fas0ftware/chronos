@@ -31,6 +31,7 @@ project names.
 - [Quick start](#quick-start)
 - [A heatmap for your profile README](#a-heatmap-for-your-profile-readme)
 - [Reminders and the weekly summary](#reminders-and-the-weekly-summary)
+- [A status file for dashboards](#a-status-file-for-dashboards)
 - [Settings](#settings)
 - [Security and privacy](#security-and-privacy)
 - [Testing](#testing)
@@ -104,6 +105,20 @@ systemctl --user daemon-reload
 systemctl --user enable --now chronos-remind.timer chronos-weekly.timer
 ```
 
+## A status file for dashboards
+
+`chronos status` prints the streak, today's commits, this week and last week (with the three
+busiest projects) and the last seven days as a small JSON document; `chronos status --save`
+writes it to `~/.local/state/chronos/status.json` (or `--save PATH`), atomically and readable
+by you only. [Olympos](https://github.com/fas0ftware/olympos) 0.10+ shows it as a panel. It
+holds counts and project names only: no commit messages, no addresses.
+
+`contrib/systemd/chronos-status.{service,timer}` refresh it every 30 minutes:
+
+```bash
+systemctl --user enable --now chronos-status.timer
+```
+
 ## Settings
 
 `chronos.toml` next to the checkout, `~/.config/chronos/config.toml`, or `--config FILE`
@@ -162,16 +177,17 @@ chronos/
   stats.py     days, streaks, shades, weeks, per-project totals
   render.py    terminal summary and heatmap, the SVG image
   notify.py    reminder and weekly messages, sending to Iris
+  status.py    the small status file Olympos reads
   web.py       the page's API (cached for a minute)
   web_base.py  the small 127.0.0.1-only server shared by FA Software tools
   demo.py      made-up commits, the same every run
   static/      the page
-contrib/systemd/  reminder, weekly summary and page units
+contrib/systemd/  reminder, weekly summary, status file and page units
 ```
 
 ## Roadmap
 
-- [ ] A Chronos panel in [Olympos](https://github.com/fas0ftware/olympos): streak and this week next to the project list
+- [x] A Chronos panel in [Olympos](https://github.com/fas0ftware/olympos): streak and this week next to the project list
 - [ ] Goals: "5 active days a week", shown as a ring
 - [ ] Compare two periods side by side
 - [ ] Tags from commit messages (fix, docs, deps) as a breakdown
