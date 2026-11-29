@@ -1,4 +1,4 @@
-"""python -m chronos [summary | week | json | svg | serve | weekly | remind]"""
+"""python -m chronos [summary | week | json | status | svg | serve | weekly | remind]"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, config, notify, render, scan, stats
+from . import __version__, config, notify, render, scan, stats, status
 
 
 def build(settings: config.Settings | None, demo: bool, days: int, now: datetime | None = None) -> dict:
@@ -40,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     svg.add_argument("--title", default="Commits")
     srv = sub.add_parser("serve", help="the page on http://127.0.0.1:8747")
     srv.add_argument("--port", type=int, default=8747)
+    st = sub.add_parser("status", help="streak, today and this week as a small JSON file (for Olympos)")
+    st.add_argument("--save", nargs="?", const=status.DEFAULT_PATH, type=Path, metavar="PATH",
+                    help=f"write it here instead of stdout (default {status.DEFAULT_PATH})")
     wk = sub.add_parser("weekly", help="send last week's summary to Iris")
     wk.add_argument("--dry-run", action="store_true", help="print instead of sending")
     rm = sub.add_parser("remind", help="tell Iris when today would break a streak")
@@ -69,6 +72,13 @@ def main(argv: list[str] | None = None) -> int:
     elif cmd == "json":
         json.dump(s, sys.stdout, indent=2)
         print()
+    elif cmd == "status":
+        snap = status.snapshot(s, datetime.now().astimezone())
+        if args.save:
+            status.save(snap, args.save)
+        else:
+            json.dump(snap, sys.stdout, indent=2)
+            print()
     elif cmd == "svg":
         text = render.heatmap_svg(s, args.title)
         if args.output:
