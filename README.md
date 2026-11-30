@@ -46,6 +46,7 @@ project names.
 | **Streak** | days in a row with at least one commit. An empty *today* does not break it yet: it says "nothing yet today" until midnight |
 | **Longest streak** | with its first and last day |
 | **This week** | Monday to today, against the whole of last week |
+| **Weekly goal** | a ring with this week's active days against `week_goal` (default 5 days a week), how many more days reach it, and the last 12 finished weeks as squares: met, partly, empty. Weeks run Monday to Sunday |
 | **Heatmap** | one square per day, darker for busier days (the four shades are quarters of your own busy days, so a quiet year still shows its pattern) |
 | **Hours and weekdays** | when your commits happen |
 | **Projects** | commits, active days, lines and last commit per repository |
@@ -94,7 +95,7 @@ address) set as `iris_url`; with `--dry-run`, or with no address set, they print
   it opens once, and the next run closes it by itself as soon as you committed (or the day is
   over). An older Iris or another ntfy server gets a plain message instead.
 - `chronos weekly`: last week's commits, active days, projects and the three busiest
-  projects. Meant for Monday morning.
+  projects, and whether the weekly goal was met (in how many of the last 12 weeks). Meant for Monday morning.
 
 Ready-made systemd user units are in [`contrib/systemd/`](contrib/systemd): the streak check
 every hour from 20:00 to 23:00 and at 00:05, the summary on Monday at 09:05, and the page as a service. Edit `WorkingDirectory`,
@@ -108,7 +109,7 @@ systemctl --user enable --now chronos-remind.timer chronos-weekly.timer
 ## A status file for dashboards
 
 `chronos status` prints the streak, today's commits, this week and last week (with the three
-busiest projects) and the last seven days as a small JSON document; `chronos status --save`
+busiest projects), the weekly goal and the last seven days as a small JSON document; `chronos status --save`
 writes it to `~/.local/state/chronos/status.json` (or `--save PATH`), atomically and readable
 by you only. [Olympos](https://github.com/fas0ftware/olympos) 0.10+ shows it as a panel. It
 holds counts and project names only: no commit messages, no addresses.
@@ -135,6 +136,7 @@ systemctl --user enable --now chronos-status.timer
 | `iris_url` | none | where `remind` and `weekly` send to |
 | `remind_after` | `20` | the reminder stays quiet before this hour |
 | `lang` | `en` | `tr` for Turkish reminder texts |
+| `week_goal` | `5` | active days a week to aim for (1–7); `0` hides the goal |
 
 ## Security and privacy
 
@@ -188,6 +190,6 @@ contrib/systemd/  reminder, weekly summary, status file and page units
 ## Roadmap
 
 - [x] A Chronos panel in [Olympos](https://github.com/fas0ftware/olympos): streak and this week next to the project list
-- [ ] Goals: "5 active days a week", shown as a ring
+- [x] Goals: "5 active days a week", shown as a ring (0.4)
 - [ ] Compare two periods side by side
 - [ ] Tags from commit messages (fix, docs, deps) as a breakdown
