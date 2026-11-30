@@ -59,3 +59,19 @@
   border: 1px solid var(--line); border-radius: 8px; padding: .35rem .55rem; font-size: .8rem; white-space: nowrap;
   box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
 .tip b { font-family: var(--mono); }
+
+/* Weekly goal: a ring filled with conic-gradient (--pct set from JS), the last weeks as squares. */
+.goal { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
+.goal .panel__title { margin: 0 0 .3rem; }
+.goal p { margin: 0 0 .5rem; }
+.goal__body { flex: 1 1 16rem; min-width: 0; }
+.ring { --pct: 0%; width: 6.5rem; height: 6.5rem; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: radial-gradient(closest-side, var(--panel) 76%, transparent 77%),
+              conic-gradient(var(--accent) var(--pct), var(--panel-2) 0); }
+.ring--met { background: radial-gradient(closest-side, var(--panel) 76%, transparent 77%),
+              conic-gradient(var(--good) var(--pct), var(--panel-2) 0); }
+.ring span { font: 600 1.25rem var(--mono); }
+.weeks { display: flex; gap: 4px; margin-bottom: .4rem; }
+.weeks i { width: 16px; height: 16px; border-radius: 3px; background: var(--panel-2); }
+.weeks i.part { background: var(--l1); }
+.weeks i.hit { background: var(--accent); }

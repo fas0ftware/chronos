@@ -109,10 +109,33 @@ function renderRecent(s) {
     el("span", { class: "subject" }, c.subject))));
 }
 
+function renderGoal(s) {
+  const g = s.goal;
+  $("#goal-panel").hidden = !g;
+  if (!g) return;
+  const pct = Math.min(100, (g.active_days / g.target) * 100);
+  const ring = $("#ring");
+  ring.style.setProperty("--pct", `${pct}%`);
+  ring.classList.toggle("ring--met", g.met);
+  ring.setAttribute("aria-label", `${g.active_days} of ${g.target} active days this week`);
+  $("#ring-text").textContent = `${g.active_days}/${g.target}`;
+  $("#goal-text").textContent = g.met ? `Goal met this week: ${plural(g.active_days, "active day")}.`
+    : g.reachable ? `${plural(g.needed, "more day")} with a commit this week reaches ${g.target}.`
+      : `${g.target} days are out of reach this week; ${g.active_days} so far.`;
+  $("#goal-weeks").replaceChildren(...g.weeks.map((w) => el("i", {
+    class: w.active_days >= g.target ? "hit" : (w.active_days ? "part" : ""),
+    "data-tip-b": `${w.active_days}/${g.target}`, "data-tip": `week of ${longDate(parseDay(w.from))}`,
+  })));
+  $("#goal-weeks").setAttribute("aria-label", `last ${g.weeks.length} weeks: ${g.weeks.map((w) => w.active_days).join(", ")} active days`);
+  $("#goal-note").textContent = `Met in ${g.weeks_met} of the last ${g.weeks.length} weeks` +
+    (g.weeks_streak > 1 ? ` · ${g.weeks_streak} weeks in a row` : "") + ".";
+}
+
 function render(s) {
   data = s;
   $("#demo").hidden = !s.demo;
   renderStats(s);
+  renderGoal(s);
   renderHeatmap(s);
   renderBars($("#hours"), s.hours, (h) => `${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59`);
   renderBars($("#weekdays"), s.weekdays, (d) => `on ${WEEKDAYS[d]}s`);
