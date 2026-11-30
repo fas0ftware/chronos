@@ -20,6 +20,12 @@ def weekly_message(s: dict) -> tuple[str, str]:
     lines = [f"{w['commits']} commits on {w['active_days']} days in {w['repos']} projects "
              f"(+{w['added']:,} / -{w['deleted']:,} lines).",
              f"Streak: {_days(s['streak']['current'])} (longest {_days(s['streak']['longest'])})."]
+    g = s.get("goal")
+    if g and g["weeks"]:
+        done = g["weeks"][-1]["active_days"]      # Monday morning: the newest finished week is last week
+        lines.append(f"Goal {g['target']} active days: {done}/{g['target']} "
+                     f"({'met' if done >= g['target'] else 'missed'}; {g['weeks_met']} of the last "
+                     f"{len(g['weeks'])} weeks).")
     if w["top"]:
         lines.append("Most: " + ", ".join(f"{r['repo']} {r['commits']}" for r in w["top"][:3]) + ".")
     return title, "\n".join(lines)

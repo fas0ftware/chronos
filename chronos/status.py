@@ -30,6 +30,8 @@ def snapshot(s: dict, now: datetime) -> dict:
         "this_week": week(s["this_week"]),
         "last_week": week(s["last_week"]),
         "last_7_days": [days.get(d, [0, 0])[0] for d in last7],
+        "goal": ({k: s["goal"][k] for k in ("target", "active_days", "met", "needed", "reachable", "weeks_met",
+                                             "weeks_streak")} if s.get("goal") else None),
         "demo": bool(s.get("demo")),
     }
 
