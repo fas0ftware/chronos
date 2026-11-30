@@ -24,3 +24,6 @@ remind_after = 20
 
 # Language of the reminder: "en" or "tr".
 lang = "en"
+
+# Active days a week to aim for (Monday to Sunday), shown as a ring; 0 hides it.
+week_goal = 5

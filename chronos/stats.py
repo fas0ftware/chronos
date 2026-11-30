@@ -40,6 +40,36 @@ def streaks(days: Counter, today: date) -> dict:
             "longest_to": end.isoformat() if end else None}
 
 
+GOAL_WEEKS = 12   # finished weeks shown next to the weekly goal
+
+
+def goal(days: Counter, today: date, target: int, weeks: int = GOAL_WEEKS) -> dict | None:
+    """Active days this week against a goal of `target` days a week (Monday to Sunday), and how
+    the last `weeks` finished weeks did. None when the goal is switched off (0)."""
+    if not target:
+        return None
+    monday = today - timedelta(days=today.weekday())
+
+    def active(start: date, end: date) -> int:
+        return sum(1 for i in range((end - start).days + 1) if days.get(start + timedelta(days=i)))
+
+    now = active(monday, today)
+    left = 6 - today.weekday()          # days after today in this week
+    past = []
+    for i in range(weeks, 0, -1):
+        start = monday - timedelta(days=7 * i)
+        past.append({"from": start.isoformat(), "active_days": active(start, start + timedelta(days=6))})
+    run = 0
+    for w in reversed(past):
+        if w["active_days"] < target:
+            break
+        run += 1
+    return {"target": target, "active_days": now, "met": now >= target,
+            "needed": max(0, target - now),
+            "reachable": now + left + (0 if days.get(today) else 1) >= target,
+            "weeks": past, "weeks_met": sum(w["active_days"] >= target for w in past), "weeks_streak": run}
+
+
 def levels(days: Counter) -> dict[date, int]:
     """0 for no commits, 1-4 by quarters of the busy days (like a contribution graph)."""
     counts = sorted(v for v in days.values() if v)
@@ -87,7 +117,7 @@ def period(commits: list[Commit], start: date, end: date, tz: tzinfo | None = No
 
 
 def summarize(commits: list[Commit], now: datetime, days: int = 365, repos_scanned: int = 0,
-              tz: tzinfo | None = None, recent: int = 30) -> dict:
+              tz: tzinfo | None = None, recent: int = 30, week_goal: int = 0) -> dict:
     """Everything the terminal, the page and the JSON output show."""
     tz = tz or now.tzinfo
     today = now.astimezone(tz).date()
@@ -110,6 +140,8 @@ def summarize(commits: list[Commit], now: datetime, days: int = 365, repos_scann
         "busiest_day": {"date": busiest[0].isoformat(), "commits": busiest[1]} if busiest else None,
         "today_commits": daily.get(today, 0),
         "this_week": period(sel, week_start, today, tz),
+        # The goal looks at every commit given, not only the chosen range (12 weeks even for "30 days").
+        "goal": goal(per_day(commits, tz), today, week_goal),
         "last_week": period(sel, last_week_start, week_start - timedelta(days=1), tz),
         "hours": [hours.get(h, 0) for h in range(24)],
         "weekdays": [weekdays.get(w, 0) for w in range(7)],

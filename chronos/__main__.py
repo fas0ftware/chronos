@@ -11,15 +11,19 @@ from pathlib import Path
 from . import __version__, config, notify, render, scan, stats, status
 
 
+GOAL_DAYS = 7 * (stats.GOAL_WEEKS + 1)
+
+
 def build(settings: config.Settings | None, demo: bool, days: int, now: datetime | None = None) -> dict:
     now = now or datetime.now().astimezone()
     if demo:
         from .demo import commits as demo_commits
-        found, repos = demo_commits(now, days + 7), 13
+        found, repos = demo_commits(now, max(days, GOAL_DAYS) + 7), 13
     else:
-        # A few extra days so "last week" is complete even for a 7-day range.
-        found, repos = scan.collect(settings, max(days, 14) + 1, now)
-    summary = stats.summarize(found, now, days, repos)
+        # Extra days so "last week" and the weekly goal's finished weeks are complete for short ranges.
+        found, repos = scan.collect(settings, max(days, GOAL_DAYS) + 1, now)
+    goal = settings.week_goal if settings else config.Settings().week_goal
+    summary = stats.summarize(found, now, days, repos, week_goal=goal)
     summary["version"] = __version__
     summary["demo"] = demo
     return summary

@@ -23,6 +23,7 @@ class Settings:
     iris_url: str = ""                   # e.g. http://127.0.0.1:8090/chronos
     remind_after: int = 20               # chronos remind: only after this hour (local time)
     lang: str = "en"                     # language of the reminder: en | tr
+    week_goal: int = 5                   # active days a week to aim for; 0 = no goal
 
 
 def default_path() -> Path:
@@ -69,6 +70,10 @@ def parse(data: dict) -> Settings:
     if lang not in ("en", "tr"):
         raise ConfigError('lang must be "en" or "tr"')
     s.lang = lang
+    wg = data.get("week_goal", s.week_goal)
+    if not isinstance(wg, int) or isinstance(wg, bool) or not 0 <= wg <= 7:
+        raise ConfigError("week_goal must be a number of days from 0 to 7")
+    s.week_goal = wg
     return s
 
 
