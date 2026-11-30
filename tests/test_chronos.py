@@ -314,3 +314,42 @@ def test_status_save_is_atomic_and_private(tmp_path, capsys):
     assert [p.name for p in out.parent.iterdir()] == ["status.json"]
     assert cli.main(["--demo", "status"]) == 0
     assert json.loads(capsys.readouterr().out)["streak"]["current"] >= 0
+
+
+# --- weekly goal --------------------------------------------------------------------
+
+def test_goal_counts_active_days_and_finished_weeks():
+    today = NOW.date()                                   # Friday
+    monday = today - timedelta(days=4)
+    days = Counter({monday: 2, monday + timedelta(days=2): 1, today: 4})
+    for i in range(1, 4):                                # three finished weeks with 5, 5, 3 active days
+        start = monday - timedelta(days=7 * i)
+        for k in range(5 if i < 3 else 3):
+            days[start + timedelta(days=k)] = 1
+    g = stats.goal(days, today, 5)
+    assert (g["active_days"], g["met"], g["needed"], g["reachable"]) == (3, False, 2, True)
+    assert len(g["weeks"]) == stats.GOAL_WEEKS and g["weeks"][-1]["from"] == (monday - timedelta(days=7)).isoformat()
+    assert (g["weeks_met"], g["weeks_streak"]) == (2, 2)
+    assert stats.goal(days, today, 6)["reachable"] is False   # 3 + Saturday + Sunday = 5
+    assert stats.goal(days, today, 3)["met"] is True
+    assert stats.goal(days, today, 0) is None
+    sunday_empty = stats.goal(Counter(), today + timedelta(days=2), 1)
+    assert sunday_empty["reachable"] is True and sunday_empty["weeks_streak"] == 0
+
+
+def test_goal_in_summary_status_and_weekly_message():
+    s = cli.build(None, True, 30, NOW)                   # a short range still sees 12 finished weeks
+    assert s["goal"]["target"] == 5 and len(s["goal"]["weeks"]) == 12
+    assert set(status.snapshot(s, NOW)["goal"]) == {"target", "active_days", "met", "needed", "reachable",
+                                                     "weeks_met", "weeks_streak"}
+    assert "Goal 5 active days:" in notify.weekly_message(s)[1]
+    assert stats.summarize([], NOW)["goal"] is None
+    assert status.snapshot({**s, "goal": None}, NOW)["goal"] is None
+
+
+def test_config_week_goal():
+    assert config.parse({}).week_goal == 5
+    assert config.parse({"week_goal": 0}).week_goal == 0
+    for bad in (8, -1, True, "5"):
+        with pytest.raises(config.ConfigError):
+            config.parse({"week_goal": bad})
