@@ -75,3 +75,17 @@
 .weeks i { width: 16px; height: 16px; border-radius: 3px; background: var(--panel-2); }
 .weeks i.part { background: var(--l1); }
 .weeks i.hit { background: var(--accent); }
+
+/* Kinds of commits: one horizontal bar per kind, biggest = full width. */
+.kinds { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .35rem; }
+.kinds li { display: grid; grid-template-columns: 5.5rem 1fr 3rem; align-items: center; gap: .6rem; font-size: .88rem; }
+.kinds__name { color: var(--muted); }
+.kinds__track { height: 10px; }
+.kinds__bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+.kinds li:hover .kinds__bar { filter: brightness(1.2); }
+.kinds__n { text-align: right; font-family: var(--mono); }
+/* Panels in a row share one height: the bar charts grow to fill it. */
+.grid { align-items: stretch; }
+.grid > .panel { display: flex; flex-direction: column; }
+.grid .bars { flex: 1 1 auto; height: auto; min-height: 120px; }
+.kinds { gap: .2rem; }

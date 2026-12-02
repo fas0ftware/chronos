@@ -102,6 +102,19 @@ function renderRepos(s) {
   $("#repos").replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: 6, class: "muted" }, "No commits in this period."))]));
 }
 
+function renderKinds(s) {
+  const kinds = s.kinds || [];
+  const max = Math.max(1, ...kinds.map((k) => k.commits));
+  const total = Math.max(1, s.totals.commits);
+  $("#kinds").replaceChildren(...(kinds.length ? kinds.map((k) => {
+    const bar = el("span", { class: "kinds__bar" });
+    bar.style.width = `${(k.commits / max) * 100}%`;
+    return el("li", { "data-tip-b": `${Math.round((k.commits / total) * 100)}%`, "data-tip": `of the commits: ${k.kind}` },
+      el("span", { class: "kinds__name" }, k.kind), el("span", { class: "kinds__track" }, bar),
+      el("span", { class: "kinds__n" }, k.commits.toLocaleString()));
+  }) : [el("li", { class: "muted" }, "No commits in this period.")]));
+}
+
 function renderRecent(s) {
   $("#recent").replaceChildren(...s.recent.map((c) => el("li", {},
     el("span", { class: "when" }, new Date(c.time).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })),
@@ -139,6 +152,7 @@ function render(s) {
   renderHeatmap(s);
   renderBars($("#hours"), s.hours, (h) => `${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59`);
   renderBars($("#weekdays"), s.weekdays, (d) => `on ${WEEKDAYS[d]}s`);
+  renderKinds(s);
   renderRepos(s);
   renderRecent(s);
   $("#updated").textContent = `updated ${new Date().toLocaleTimeString(undefined, { timeStyle: "short" })}`;
