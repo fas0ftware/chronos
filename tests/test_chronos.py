@@ -19,9 +19,9 @@ TZ = timezone(timedelta(hours=3))
 NOW = datetime(2026, 11, 27, 18, 0, tzinfo=TZ)   # a Friday
 
 
-def c(repo, day, hour=12, added=1, deleted=0, tz=TZ, sha=None):
+def c(repo, day, hour=12, added=1, deleted=0, tz=TZ, sha=None, subject="msg"):
     t = datetime.combine(day, datetime.min.time(), tz).replace(hour=hour)
-    return Commit(repo, sha or f"{repo}{day}{hour}", t, "msg", added, deleted)
+    return Commit(repo, sha or f"{repo}{day}{hour}{subject}", t, subject, added, deleted)
 
 
 # --- git log parsing -------------------------------------------------------------
@@ -82,6 +82,29 @@ def test_summary_weeks_and_repos():
     assert s["today_commits"] == 1 and s["streak"]["today_done"]
     assert sum(s["hours"]) == 4 and len(s["weekdays"]) == 7
     assert s["recent"][0]["repo"] == "b"
+
+
+@pytest.mark.parametrize("subject, kind", [
+    ("fix(scan): skip broken links", "fix"), ("feat: a weekly goal", "feature"),
+    ("chore(deps): bump serde", "deps"), ("chore: tidy", "other"), ("docs!: new layout", "docs"),
+    ("Olympos 0.10: the Chronos panel", "feature"), ("Version 0.4.0", "release"), ("v0.6: ports", "release"),
+    ("Fix a typo in the README", "fix"), ("Explain the settings in the README", "docs"),
+    ("Tests for the new parser", "tests"), ("Deps: update within semver", "deps"),
+    ("cargo update: blake3 1.8.9", "deps"), ("CI: newer actions", "ci"),
+    ("Escape names in notifications", "security"), ("Faster scan of large folders", "refactor"),
+    ("Add a dark theme", "feature"), ("Dark theme for the page", "other"), ("", "other"),
+    ("Tests: a fixture file", "tests"), ("Fixed the crash on start", "fix"),
+])
+def test_commit_kinds(subject, kind):
+    assert stats.kind(subject) == kind
+
+
+def test_kinds_in_summary_and_terminal():
+    today = NOW.date()
+    commits = [c("a", today, subject="fix: one"), c("a", today, subject="fix: two"), c("b", today, subject="docs: x")]
+    s = stats.summarize(commits, NOW)
+    assert s["kinds"] == [{"kind": "fix", "commits": 2}, {"kind": "docs", "commits": 1}]
+    assert "about: fix 2 · docs 1" in render.summary_text(s, color=False)
 
 
 # --- real repositories ------------------------------------------------------------

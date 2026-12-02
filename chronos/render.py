@@ -107,6 +107,9 @@ def summary_text(s: dict, color: bool) -> str:
         if len(s["repos"]) > 10:
             rest = sum(r["commits"] for r in s["repos"][10:])
             out.append(f"  {'and ' + str(len(s['repos']) - 10) + ' more':<{width}}  {rest}")
+    if s.get("kinds"):
+        out.append("")
+        out.append("  about: " + " · ".join(f"{k['kind']} {k['commits']}" for k in s["kinds"]))
     return "\n".join(out)
 
 
