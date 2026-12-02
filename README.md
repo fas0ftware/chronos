@@ -1,7 +1,7 @@
 # Chronos
 
 [![CI](https://github.com/fas0ftware/chronos/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/chronos/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
@@ -49,6 +49,7 @@ project names.
 | **Weekly goal** | a ring with this week's active days against `week_goal` (default 5 days a week), how many more days reach it, and the last 12 finished weeks as squares: met, partly, empty. Weeks run Monday to Sunday |
 | **Heatmap** | one square per day, darker for busier days (the four shades are quarters of your own busy days, so a quiet year still shows its pattern) |
 | **Hours and weekdays** | when your commits happen |
+| **What the commits were about** | feature, fix, security, docs, tests, deps, CI, refactor, release or other, read from each subject: a conventional prefix (`fix(scan): ...`) first, otherwise words such as "fix", "README", "tests", "deps". A "Project 0.4: ..." subject counts as a feature. Also the last line of the terminal summary |
 | **Projects** | commits, active days, lines and last commit per repository |
 | **Latest commits** | the last 30, newest first |
 
@@ -176,7 +177,7 @@ Origin checks, and the command line.
 ```
 chronos/
   scan.py      find repositories, read git log (safe flags), keep only your commits
-  stats.py     days, streaks, shades, weeks, per-project totals
+  stats.py     days, streaks, shades, weeks, per-project totals, kinds of commits
   render.py    terminal summary and heatmap, the SVG image
   notify.py    reminder and weekly messages, sending to Iris
   status.py    the small status file Olympos reads
@@ -192,4 +193,4 @@ contrib/systemd/  reminder, weekly summary, status file and page units
 - [x] A Chronos panel in [Olympos](https://github.com/fas0ftware/olympos): streak and this week next to the project list
 - [x] Goals: "5 active days a week", shown as a ring (0.4)
 - [ ] Compare two periods side by side
-- [ ] Tags from commit messages (fix, docs, deps) as a breakdown
+- [x] Kinds of commits from their messages (fix, docs, deps, ...) as a breakdown (0.5)
