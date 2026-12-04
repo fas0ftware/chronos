@@ -376,3 +376,12 @@ def test_config_week_goal():
     for bad in (8, -1, True, "5"):
         with pytest.raises(config.ConfigError):
             config.parse({"week_goal": bad})
+
+
+def test_package_and_pyproject_versions_match():
+    import tomllib
+    from pathlib import Path
+
+    import chronos
+    meta = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text())
+    assert meta["project"]["version"] == chronos.__version__, "bump both together"
