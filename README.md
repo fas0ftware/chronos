@@ -19,6 +19,7 @@ Named after the Greek god of time.
 ![Dark theme](docs/page-dark.png)
 ![Phone](docs/page-mobile.png)
 ![Terminal summary](docs/summary-demo.svg)
+![Two periods side by side](docs/compare-demo.svg)
 
 </details>
 

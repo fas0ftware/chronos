@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1158" height="306" viewBox="0 0 1158 306">
+<rect width="100%" height="100%" rx="10" fill="#0d1117" stroke="#30363d"/>
+<rect width="100%" height="32" rx="10" fill="#161b22"/><rect y="22" width="100%" height="10" fill="#161b22"/>
+<circle cx="18" cy="16" r="6" fill="#ff5f56"/><circle cx="38" cy="16" r="6" fill="#ffbd2e"/><circle cx="58" cy="16" r="6" fill="#27c93f"/>
+<text x="579" y="21" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" text-anchor="middle">chronos — compare (demo data)</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+<text x="14" y="56" fill="#58a6ff">$ chronos --demo compare</text>
+<text x="14" y="74" fill="#e6edf3"><tspan fill="#e6edf3">Chronos · 30 days against 30 days</tspan></text>
+<text x="14" y="92" fill="#e6edf3"><tspan fill="#e6edf3">                 2026-11-07 → 2026-12-06  2026-10-08 → 2026-11-06  change</tspan></text>
+<text x="14" y="110" fill="#e6edf3"><tspan fill="#e6edf3">  commits        59                       68                       </tspan><tspan fill="#f85149">-9 (-13%)</tspan></text>
+<text x="14" y="128" fill="#e6edf3"><tspan fill="#e6edf3">  active days    22                       22                       </tspan><tspan fill="#e6edf3">same</tspan></text>
+<text x="14" y="146" fill="#e6edf3"><tspan fill="#e6edf3">  projects       12                       13                       </tspan><tspan fill="#f85149">-1 (-8%)</tspan></text>
+<text x="14" y="164" fill="#e6edf3"><tspan fill="#e6edf3">  lines added    9,054                    8,877                    </tspan><tspan fill="#3fb950">+177 (+2%)</tspan></text>
+<text x="14" y="182" fill="#e6edf3"><tspan fill="#e6edf3">  lines removed  2,527                    2,957                    </tspan><tspan fill="#f85149">-430 (-15%)</tspan></text>
+<text x="14" y="200" fill="#e6edf3"><tspan fill="#e6edf3">  commits a day  1.97                     2.27                     </tspan><tspan fill="#f85149">-0.30 (-13%)</tspan></text>
+<text x="14" y="218" fill="#e6edf3"><tspan fill="#e6edf3">  top projects   olympos 12               olympos 11</tspan></text>
+<text x="14" y="236" fill="#e6edf3"><tspan fill="#e6edf3">                 cerberus 7               cerberus 10</tspan></text>
+<text x="14" y="254" fill="#e6edf3"><tspan fill="#e6edf3">                 janus 7                  lynceus 8</tspan></text>
+<text x="14" y="272" fill="#e6edf3"></text>
+<text x="14" y="290" fill="#e6edf3"><tspan fill="#e6edf3">  about: fix 8 (+3) · security 3 (-1) · docs 9 (-5) · tests 4 (+1) · deps 6 (+1) · ci 7 (+1) · refactor 10 (+4) · release 1 (-6) · other 11 (-7)</tspan></text>
+</g></svg>
