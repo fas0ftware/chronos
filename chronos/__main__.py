@@ -1,4 +1,4 @@
-"""python -m chronos [summary | week | json | status | svg | serve | weekly | remind]"""
+"""python -m chronos [summary | week | compare | json | status | svg | serve | weekly | remind]"""
 
 from __future__ import annotations
 
@@ -14,14 +14,18 @@ from . import __version__, config, notify, render, scan, stats, status
 GOAL_DAYS = 7 * (stats.GOAL_WEEKS + 1)
 
 
-def build(settings: config.Settings | None, demo: bool, days: int, now: datetime | None = None) -> dict:
-    now = now or datetime.now().astimezone()
+def load(settings: config.Settings | None, demo: bool, days: int, now: datetime) -> tuple[list, int]:
+    """Commits of the last `days` days (and a little more) and how many repositories were read."""
     if demo:
         from .demo import commits as demo_commits
-        found, repos = demo_commits(now, max(days, GOAL_DAYS) + 7), 13
-    else:
-        # Extra days so "last week" and the weekly goal's finished weeks are complete for short ranges.
-        found, repos = scan.collect(settings, max(days, GOAL_DAYS) + 1, now)
+        return demo_commits(now, days + 7), 13
+    return scan.collect(settings, days + 1, now)
+
+
+def build(settings: config.Settings | None, demo: bool, days: int, now: datetime | None = None) -> dict:
+    now = now or datetime.now().astimezone()
+    # Extra days so "last week" and the weekly goal's finished weeks are complete for short ranges.
+    found, repos = load(settings, demo, max(days, GOAL_DAYS), now)
     goal = settings.week_goal if settings else config.Settings().week_goal
     summary = stats.summarize(found, now, days, repos, week_goal=goal)
     summary["version"] = __version__
@@ -38,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("summary", help="totals, streaks, heatmap and projects (default)")
     sub.add_parser("week", help="this week against last week")
+    cmp = sub.add_parser("compare", help="two periods side by side (default: last 30 days against the 30 before)")
+    cmp.add_argument("span", nargs="?", default="30", help="week, month or a number of days (default 30)")
+    cmp.add_argument("--a", metavar="FROM:TO", help="first period, e.g. 2026-11-01:2026-11-30 (needs --b)")
+    cmp.add_argument("--b", metavar="FROM:TO", help="second period to set against it")
+    cmp.add_argument("--json", action="store_true", help="as JSON")
     sub.add_parser("json", help="everything as JSON")
     svg = sub.add_parser("svg", help="heatmap image without project names (for a README)")
     svg.add_argument("-o", "--output", type=Path, help="write here instead of stdout")
@@ -66,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
         from .web import Cache, serve
         serve(Cache(lambda days: build(settings, args.demo, days)), args.port)
         return 0
+
+    if cmd == "compare":
+        return compare(p, args, settings)
 
     s = build(settings, args.demo, args.days)
     color = render.color_on()
@@ -124,6 +136,31 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError) as exc:
             print(f"chronos: could not send: {exc}", file=sys.stderr)
             return 1
+    return 0
+
+
+def compare(p: argparse.ArgumentParser, args: argparse.Namespace, settings: config.Settings | None) -> int:
+    now = datetime.now().astimezone()
+    today = now.date()
+    try:
+        if args.a or args.b:
+            if not (args.a and args.b):
+                p.error("--a and --b go together")
+            a, b = stats.parse_range(args.a), stats.parse_range(args.b)
+        else:
+            a, b = stats.spans(today, args.span)
+    except ValueError as exc:
+        p.error(str(exc))
+    first = min(a[0], b[0])
+    if max(a[0], b[0]) > today or (today - first).days > 3660:
+        p.error("periods must start within the last 10 years and not in the future")
+    found, _ = load(settings, args.demo, (today - first).days + 1, now)
+    c = stats.compare(found, a, b, now.tzinfo)
+    if args.json:
+        json.dump(c, sys.stdout, indent=2)
+        print()
+    else:
+        print(render.compare_text(c, render.color_on()))
     return 0
 
 

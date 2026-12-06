@@ -385,3 +385,64 @@ def test_package_and_pyproject_versions_match():
     import chronos
     meta = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text())
     assert meta["project"]["version"] == chronos.__version__, "bump both together"
+
+
+# --- compare --------------------------------------------------------------------------
+
+def test_spans_week_month_and_days():
+    today = date(2026, 11, 27)                       # a Friday
+    assert stats.spans(today, "week") == ((date(2026, 11, 23), today), (date(2026, 11, 16), date(2026, 11, 20)))
+    assert stats.spans(today, "month") == ((date(2026, 11, 1), today), (date(2026, 10, 1), date(2026, 10, 27)))
+    assert stats.spans(today, "30") == ((date(2026, 10, 29), today), (date(2026, 9, 29), date(2026, 10, 28)))
+    # 31 March against February: cut at the end of February
+    assert stats.spans(date(2027, 3, 31), "month")[1] == (date(2027, 2, 1), date(2027, 2, 28))
+    # January against December of the year before
+    assert stats.spans(date(2027, 1, 5), "month")[1] == (date(2026, 12, 1), date(2026, 12, 5))
+
+
+@pytest.mark.parametrize("bad", ["0", "-3", "year", "1831", ""])
+def test_spans_reject_bad_values(bad):
+    with pytest.raises(ValueError):
+        stats.spans(date(2026, 11, 27), bad)
+
+
+def test_parse_range():
+    assert stats.parse_range("2026-11-01:2026-11-30") == (date(2026, 11, 1), date(2026, 11, 30))
+    for bad in ("2026-11-01", "2026-11-30:2026-11-01", "x:y"):
+        with pytest.raises(ValueError):
+            stats.parse_range(bad)
+
+
+def test_compare_counts_both_periods_and_the_change():
+    d = date(2026, 11, 27)
+    commits = [c("a", d, subject="Fix the scan"), c("a", d, hour=13, added=5), c("b", d - timedelta(days=1)),
+               c("a", d - timedelta(days=7), deleted=4, subject="README: settings")]
+    out = stats.compare(commits, (d - timedelta(days=6), d), (d - timedelta(days=13), d - timedelta(days=7)), TZ)
+    assert (out["a"]["commits"], out["a"]["active_days"], out["a"]["repos"], out["a"]["added"]) == (3, 2, 2, 7)
+    assert (out["b"]["commits"], out["b"]["deleted"], out["b"]["days"]) == (1, 4, 7)
+    assert out["change"]["commits"] == {"diff": 2, "percent": 200}
+    assert out["change"]["deleted"] == {"diff": -4, "percent": -100}
+    assert out["a"]["per_day"] == round(3 / 7, 2)
+    assert {k["kind"] for k in out["a"]["kinds"]} == {"fix", "other"}
+    text = render.compare_text(out, False)
+    assert "+2 (+200%)" in text and "fix 1 (+1)" in text and "docs 0 (-1)" in text
+    assert not any(line != line.rstrip() for line in text.splitlines())
+
+
+def test_compare_from_nothing_has_no_percent():
+    d = date(2026, 11, 27)
+    out = stats.compare([c("a", d)], (d, d), (d - timedelta(days=1), d - timedelta(days=1)), TZ)
+    assert out["change"]["commits"] == {"diff": 1, "percent": None}
+    assert "+1" in render.compare_text(out, False)
+
+
+def test_cli_compare(capsys):
+    assert cli.main(["--demo", "compare", "month", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["a"]["to"] == datetime.now().astimezone().date().isoformat() and "change" in data
+    assert cli.main(["--demo", "compare", "--a", "2026-10-01:2026-10-31", "--b", "2026-09-01:2026-09-30"]) == 0
+    assert "2026-10-01 → 2026-10-31" in capsys.readouterr().out
+    for bad in (["compare", "year"], ["compare", "--a", "2026-10-01:2026-10-31"],
+                ["compare", "--a", "2099-01-01:2099-01-02", "--b", "2026-10-01:2026-10-02"]):
+        with pytest.raises(SystemExit):
+            cli.main(["--demo", *bad])

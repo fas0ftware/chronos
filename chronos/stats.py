@@ -195,3 +195,58 @@ def summarize(commits: list[Commit], now: datetime, days: int = 365, repos_scann
         "recent": [{"repo": c.repo, "time": c.time.isoformat(), "subject": c.subject,
                     "added": c.added, "deleted": c.deleted} for c in reversed(sel[-recent:])],
     }
+
+
+# Two periods side by side ("chronos compare").
+SPANS = ("week", "month")
+
+
+def spans(today: date, span: str) -> tuple[tuple[date, date], tuple[date, date]]:
+    """The period ending today and the one before it, of the same length.
+
+    "week": Monday to today against the same days of last week; "month": the 1st to today
+    against the same days of last month (cut at its end); a number N: the last N days
+    against the N days before them."""
+    if span == "week":
+        start = today - timedelta(days=today.weekday())
+        return (start, today), (start - timedelta(days=7), today - timedelta(days=7))
+    if span == "month":
+        prev_end = today.replace(day=1) - timedelta(days=1)
+        prev_start = prev_end.replace(day=1)
+        return (today.replace(day=1), today), (prev_start, prev_start.replace(day=min(today.day, prev_end.day)))
+    if not span.isdigit() or not 1 <= int(span) <= 1830:
+        raise ValueError("span must be week, month or a number of days from 1 to 1830")
+    n = int(span)
+    start = today - timedelta(days=n - 1)
+    return (start, today), (start - timedelta(days=n), start - timedelta(days=1))
+
+
+def parse_range(text: str) -> tuple[date, date]:
+    """'2026-11-01:2026-11-30' -> (first, last); raises ValueError."""
+    a, sep, b = text.partition(":")
+    if not sep:
+        raise ValueError(f"{text!r}: write a range as FROM:TO, e.g. 2026-11-01:2026-11-30")
+    first, last = date.fromisoformat(a.strip()), date.fromisoformat(b.strip())
+    if last < first:
+        raise ValueError(f"{text!r}: the range ends before it starts")
+    return first, last
+
+
+def _change(now: float, before: float) -> dict:
+    return {"diff": round(now - before, 2), "percent": round(100 * (now - before) / before) if before else None}
+
+
+def compare(commits: list[Commit], a: tuple[date, date], b: tuple[date, date],
+            tz: tzinfo | None = None) -> dict:
+    """Period a (usually the recent one) next to period b, with the change from b to a."""
+    out = {}
+    for key, (start, end) in (("a", a), ("b", b)):
+        p = period(commits, start, end, tz)
+        length = (end - start).days + 1
+        p["days"] = length
+        p["per_day"] = round(p["commits"] / length, 2)
+        p["kinds"] = kinds(window(commits, start, end, tz))
+        out[key] = p
+    out["change"] = {k: _change(out["a"][k], out["b"][k])
+                     for k in ("commits", "active_days", "repos", "added", "deleted", "per_day")}
+    return out

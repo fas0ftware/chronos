@@ -7,7 +7,7 @@ import sys
 from datetime import date, timedelta
 from html import escape
 
-from .stats import WEEKDAYS
+from .stats import KINDS, WEEKDAYS
 
 # One hue, light -> dark (dark theme: dark -> light, its own steps). Level 0 = no commits.
 LIGHT = ("#ebebeb", "#b6d5f8", "#6aabf1", "#257de0", "#0f4a96")
@@ -173,3 +173,44 @@ def heatmap_svg(s: dict, title: str = "Commits") -> str:
     parts.append(f'<text x="{lx + 34 + 5 * pitch}" y="{ly + cell - 1}">More</text>')
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
+
+
+def _signed(ch: dict) -> str:
+    d = ch["diff"]
+    if d == 0:
+        return "same"
+    num = f"{d:+,.2f}" if isinstance(d, float) and not d.is_integer() else f"{int(d):+,}"
+    return num + (f" ({ch['percent']:+d}%)" if ch["percent"] is not None else "")
+
+
+def compare_text(c: dict, color: bool) -> str:
+    """Two periods side by side: the recent one (a) and the one before (b)."""
+    a, b, ch = c["a"], c["b"], c["change"]
+    head_a, head_b = f"{a['from']} → {a['to']}", f"{b['from']} → {b['to']}"
+    w = max(len(head_a), len(head_b), 12)
+    rows = (("commits", "commits"), ("active days", "active_days"), ("projects", "repos"),
+            ("lines added", "added"), ("lines removed", "deleted"), ("commits a day", "per_day"))
+    out = [paint(f"Chronos · {_plural(a['days'], 'day')} against {_plural(b['days'], 'day')}", "1", color),
+           f"  {'':<15}{head_a:<{w}}  {head_b:<{w}}  change"]
+    for label, key in rows:
+        va, vb = a[key], b[key]
+        fa = f"{va:,.2f}" if key == "per_day" else f"{va:,}"
+        fb = f"{vb:,.2f}" if key == "per_day" else f"{vb:,}"
+        diff = ch[key]["diff"]
+        code = "32" if diff > 0 else ("31" if diff < 0 else "0")
+        out.append(f"  {label:<15}{fa:<{w}}  {fb:<{w}}  {paint(_signed(ch[key]), code, color)}")
+    top_a = [f"{r['repo']} {r['commits']}" for r in a["top"][:3]] or ["-"]
+    top_b = [f"{r['repo']} {r['commits']}" for r in b["top"][:3]] or ["-"]
+    for i in range(max(len(top_a), len(top_b))):
+        label = "top projects" if i == 0 else ""
+        ta = top_a[i] if i < len(top_a) else ""
+        tb = top_b[i] if i < len(top_b) else ""
+        out.append(f"  {label:<15}{ta:<{w}}  {tb}".rstrip())
+    ka = {k["kind"]: k["commits"] for k in a["kinds"]}
+    kb = {k["kind"]: k["commits"] for k in b["kinds"]}
+    moved = [(k, ka.get(k, 0) - kb.get(k, 0)) for k in KINDS if ka.get(k, 0) or kb.get(k, 0)]
+    if moved:
+        out.append("")
+        out.append("  about: " + " · ".join(f"{k} {ka.get(k, 0)} ({d:+d})" if d else f"{k} {ka.get(k, 0)}"
+                                           for k, d in moved))
+    return "\n".join(out)
