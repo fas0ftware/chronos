@@ -1,7 +1,7 @@
 # Chronos
 
 [![CI](https://github.com/fas0ftware/chronos/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/chronos/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.5.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
