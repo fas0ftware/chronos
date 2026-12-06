@@ -29,6 +29,7 @@ project names.
 
 - [What it shows](#what-it-shows)
 - [Quick start](#quick-start)
+- [Two periods side by side](#two-periods-side-by-side)
 - [A heatmap for your profile README](#a-heatmap-for-your-profile-readme)
 - [Reminders and the weekly summary](#reminders-and-the-weekly-summary)
 - [A status file for dashboards](#a-status-file-for-dashboards)
@@ -66,12 +67,43 @@ python -m chronos --demo                 # try it on made-up commits
 cp chronos.example.toml chronos.toml     # then set roots (and authors)
 python -m chronos                        # summary in the terminal
 python -m chronos week                   # this week against last week
+python -m chronos compare month          # this month against the same days of last month
 python -m chronos serve                  # the page on http://127.0.0.1:8747
 python -m chronos json                   # everything as JSON
 ```
 
 Without a settings file it looks at the current folder and the folders under it.
 `--days N` changes the period (default 365).
+
+## Two periods side by side
+
+```bash
+python -m chronos compare                # last 30 days against the 30 before (any number: compare 90)
+python -m chronos compare week           # Monday to today against the same days of last week
+python -m chronos compare month          # the 1st to today against the same days of last month
+python -m chronos compare --a 2026-11-01:2026-11-30 --b 2026-10-01:2026-10-31
+python -m chronos compare month --json   # the same as JSON
+```
+
+```
+Chronos · 30 days against 30 days
+                 2026-11-07 → 2026-12-06  2026-10-08 → 2026-11-06  change
+  commits        59                       68                       -9 (-13%)
+  active days    22                       22                       same
+  projects       12                       13                       -1 (-8%)
+  lines added    9,054                    8,877                    +177 (+2%)
+  lines removed  2,527                    2,957                    -430 (-15%)
+  commits a day  1.97                     2.27                     -0.30 (-13%)
+  top projects   olympos 12               olympos 11
+                 cerberus 7               cerberus 10
+                 janus 7                  lynceus 8
+
+  about: fix 8 (+3) · security 3 (-1) · docs 9 (-5) · ...
+```
+
+*Week* and *month* compare the same number of days, so a half-finished month is not set
+against a whole one (on the 31st, a shorter month before it is taken whole). The change is
+the first period minus the second; there is no percentage when the second one is empty.
 
 ## A heatmap for your profile README
 
@@ -192,5 +224,5 @@ contrib/systemd/  reminder, weekly summary, status file and page units
 
 - [x] A Chronos panel in [Olympos](https://github.com/fas0ftware/olympos): streak and this week next to the project list
 - [x] Goals: "5 active days a week", shown as a ring (0.4)
-- [ ] Compare two periods side by side
+- [x] Compare two periods side by side (0.6)
 - [x] Kinds of commits from their messages (fix, docs, deps, ...) as a breakdown (0.5)
