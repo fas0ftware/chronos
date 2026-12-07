@@ -158,6 +158,40 @@ function render(s) {
   $("#updated").textContent = `updated ${new Date().toLocaleTimeString(undefined, { timeStyle: "short" })}`;
 }
 
+const ROWS = [["commits", "commits"], ["active days", "active_days"], ["projects", "repos"],
+  ["lines added", "added"], ["lines removed", "deleted"], ["commits a day", "per_day"]];
+const shortDay = (iso) => parseDay(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const fmt = (key, v) => key === "per_day" ? v.toFixed(2) : v.toLocaleString();
+
+function renderCompare(c) {
+  const { a, b, change } = c;
+  $("#cmp-a").textContent = a.from === a.to ? shortDay(a.from) : `${shortDay(a.from)} – ${shortDay(a.to)}`;
+  $("#cmp-b").textContent = b.from === b.to ? shortDay(b.from) : `${shortDay(b.from)} – ${shortDay(b.to)}`;
+  const rows = ROWS.map(([label, key]) => {
+    const ch = change[key];
+    const sign = ch.diff > 0 ? "+" : ch.diff < 0 ? "−" : "";
+    const text = ch.diff === 0 ? "same" : `${sign}${fmt(key, Math.abs(ch.diff))}` + (ch.percent === null ? "" : ` (${sign}${Math.abs(ch.percent)}%)`);
+    return el("tr", {},
+      el("td", {}, label),
+      el("td", { class: "num" }, fmt(key, a[key])),
+      el("td", { class: "num muted" }, fmt(key, b[key])),
+      el("td", { class: `num ${ch.diff > 0 ? "up" : ch.diff < 0 ? "down" : "muted"}` }, text));
+  });
+  const top = (p) => p.top.slice(0, 3).map((r) => `${r.repo} ${r.commits}`).join(", ") || "–";
+  rows.push(el("tr", {}, el("td", {}, "top projects"), el("td", { class: "num" }, top(a)), el("td", { class: "num muted" }, top(b)), el("td", {})));
+  $("#compare").replaceChildren(...rows);
+  $("#compare-note").textContent = `${plural(a.days, "day")} against the ${plural(b.days, "day")} before` +
+    (c.span === "month" || c.span === "week" ? " (the same days, so a half-finished period is not set against a whole one)" : "") + ".";
+}
+
+async function loadCompare() {
+  try {
+    renderCompare(await api(`/api/compare?span=${encodeURIComponent($("#span").value)}`));
+  } catch (err) {
+    $("#compare").replaceChildren(el("tr", {}, el("td", { colspan: 4, class: "muted" }, `Could not compare: ${err.message}`)));
+  }
+}
+
 async function load(force) {
   const days = Number($("#days").value);
   try {
@@ -171,10 +205,12 @@ async function load(force) {
 
 document.addEventListener("DOMContentLoaded", () => {
   $("#days").addEventListener("change", () => load(false));
-  $("#refresh").addEventListener("click", () => load(true));
+  $("#refresh").addEventListener("click", () => { load(true); loadCompare(); });
+  $("#span").addEventListener("change", loadCompare);
   $("#filter").addEventListener("input", () => data && renderRepos(data));
   document.addEventListener("mouseover", showTip);
   document.addEventListener("scroll", () => { tip().hidden = true; }, true);
   load(false);
-  setInterval(() => load(false), 5 * 60 * 1000);
+  loadCompare();
+  setInterval(() => { load(false); loadCompare(); }, 5 * 60 * 1000);
 });

@@ -73,7 +73,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if cmd == "serve":
         from .web import Cache, serve
-        serve(Cache(lambda days: build(settings, args.demo, days)), args.port)
+        serve(Cache(lambda days: build(settings, args.demo, days)), args.port,
+              Cache(lambda span: compare_build(settings, args.demo, span)))
         return 0
 
     if cmd == "compare":
@@ -139,6 +140,23 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def compare_periods(settings: config.Settings | None, demo: bool, a: tuple, b: tuple, now: datetime) -> dict:
+    first = min(a[0], b[0])
+    found, _ = load(settings, demo, (now.date() - first).days + 1, now)
+    out = stats.compare(found, a, b, now.tzinfo)
+    out["demo"] = demo
+    return out
+
+
+def compare_build(settings: config.Settings | None, demo: bool, span: str) -> dict:
+    """For the page: the period ending today against the one before it."""
+    now = datetime.now().astimezone()
+    a, b = stats.spans(now.date(), span)
+    out = compare_periods(settings, demo, a, b, now)
+    out["span"] = span
+    return out
+
+
 def compare(p: argparse.ArgumentParser, args: argparse.Namespace, settings: config.Settings | None) -> int:
     now = datetime.now().astimezone()
     today = now.date()
@@ -154,8 +172,7 @@ def compare(p: argparse.ArgumentParser, args: argparse.Namespace, settings: conf
     first = min(a[0], b[0])
     if max(a[0], b[0]) > today or (today - first).days > 3660:
         p.error("periods must start within the last 10 years and not in the future")
-    found, _ = load(settings, args.demo, (today - first).days + 1, now)
-    c = stats.compare(found, a, b, now.tzinfo)
+    c = compare_periods(settings, args.demo, a, b, now)
     if args.json:
         json.dump(c, sys.stdout, indent=2)
         print()

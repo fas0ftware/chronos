@@ -42,6 +42,25 @@
       </div>
     </section>
 
+    <section class="panel" id="compare-panel">
+      <div class="panel__head">
+        <h2 class="panel__title">Against the period before</h2>
+        <select id="span" aria-label="Period">
+          <option value="week">this week</option>
+          <option value="month">this month</option>
+          <option value="30">last 30 days</option>
+          <option value="90">last 90 days</option>
+        </select>
+      </div>
+      <div class="scroll">
+        <table class="table compare">
+          <thead><tr><th></th><th class="num" id="cmp-a">now</th><th class="num" id="cmp-b">before</th><th class="num">change</th></tr></thead>
+          <tbody id="compare"></tbody>
+        </table>
+      </div>
+      <p class="note" id="compare-note"></p>
+    </section>
+
     <section class="panel">
       <div class="panel__head">
         <h2 class="panel__title" id="heat-title">Commits per day</h2>

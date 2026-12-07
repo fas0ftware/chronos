@@ -246,7 +246,8 @@ def server():
     cache = Cache(lambda days: dict(s, asked=days))
     srv = ThreadingHTTPServer(("127.0.0.1", 0), None)
     port = srv.server_address[1]
-    srv.RequestHandlerClass = create_app(cache).handler(port)
+    compare = Cache(lambda span: {"span": span, **stats.compare(demo_commits(NOW), *stats.spans(NOW.date(), span), TZ)})
+    srv.RequestHandlerClass = create_app(cache, compare).handler(port)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield port
     srv.shutdown()
@@ -446,3 +447,18 @@ def test_cli_compare(capsys):
                 ["compare", "--a", "2099-01-01:2099-01-02", "--b", "2026-10-01:2026-10-02"]):
         with pytest.raises(SystemExit):
             cli.main(["--demo", *bad])
+
+
+def test_web_compare(server):
+    data = json.loads(_get(server, "/api/compare?span=month")[2])
+    assert data["span"] == "month" and data["a"]["from"] == "2026-11-01" and data["b"]["to"] == "2026-10-27"
+    assert json.loads(_get(server, "/api/compare")[2])["span"] == "week"
+    for bad in ("year", "7", "../x"):
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            _get(server, f"/api/compare?span={bad}")
+        assert exc.value.code == 400
+
+
+def test_compare_build_for_the_page():
+    out = cli.compare_build(None, True, "week")
+    assert out["span"] == "week" and out["demo"] and out["a"]["to"] == datetime.now().astimezone().date().isoformat()

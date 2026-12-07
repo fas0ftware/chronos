@@ -86,3 +86,9 @@
 .grid > .panel { display: flex; flex-direction: column; }
 .grid .bars { flex: 1 1 auto; height: auto; min-height: 120px; }
 .kinds { gap: .2rem; }
+
+/* Against the period before: change in green (up) or red (down). */
+#span { width: auto; }
+.compare td { white-space: nowrap; }
+.compare td.up { color: var(--good); }
+.compare td.down { color: var(--bad); }
