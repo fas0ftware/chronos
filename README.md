@@ -14,9 +14,8 @@ Named after the Greek god of time.
 ![Chronos page (demo data)](docs/page.png)
 
 <details>
-<summary>Dark theme, phone, terminal</summary>
+<summary>Phone, terminal</summary>
 
-![Dark theme](docs/page-dark.png)
 ![Phone](docs/page-mobile.png)
 ![Terminal summary](docs/summary-demo.svg)
 ![Two periods side by side](docs/compare-demo.svg)
@@ -85,6 +84,9 @@ python -m chronos compare month          # the 1st to today against the same day
 python -m chronos compare --a 2026-11-01:2026-11-30 --b 2026-10-01:2026-10-31
 python -m chronos compare month --json   # the same as JSON
 ```
+
+The page has the same table above the heatmap (*Against the period before*: last 30 days,
+this week, this month or last 90 days), from `GET /api/compare?span=30|week|month|90`.
 
 ```
 Chronos · 30 days against 30 days
