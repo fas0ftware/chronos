@@ -177,8 +177,9 @@ function renderCompare(c) {
       el("td", { class: "num muted" }, fmt(key, b[key])),
       el("td", { class: `num ${ch.diff > 0 ? "up" : ch.diff < 0 ? "down" : "muted"}` }, text));
   });
-  const top = (p) => p.top.slice(0, 3).map((r) => `${r.repo} ${r.commits}`).join(", ") || "–";
-  rows.push(el("tr", {}, el("td", {}, "top projects"), el("td", { class: "num" }, top(a)), el("td", { class: "num muted" }, top(b)), el("td", {})));
+  const top = (p) => p.top.length ? p.top.slice(0, 3).map((r) => el("div", {}, `${r.repo} ${r.commits}`)) : ["–"];
+  rows.push(el("tr", { class: "cmp-top" }, el("td", {}, "top projects"), el("td", { class: "num" }, ...top(a)),
+    el("td", { class: "num muted" }, ...top(b)), el("td", {})));
   $("#compare").replaceChildren(...rows);
   $("#compare-note").textContent = `${plural(a.days, "day")} against the ${plural(b.days, "day")} before` +
     (c.span === "month" || c.span === "week" ? " (the same days, so a half-finished period is not set against a whole one)" : "") + ".";

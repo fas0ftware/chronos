@@ -90,5 +90,7 @@
 /* Against the period before: change in green (up) or red (down). */
 #span { width: auto; }
 .compare td { white-space: nowrap; }
+.compare tr.cmp-top td { vertical-align: top; font-size: .85rem; }
+@media (max-width: 40rem) { .compare th, .compare td { padding-left: .35rem; padding-right: .35rem; } }
 .compare td.up { color: var(--good); }
 .compare td.down { color: var(--bad); }

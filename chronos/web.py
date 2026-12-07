@@ -14,7 +14,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 DEFAULT_PORT = 8747
 CACHE_SECONDS = 60
 RANGES = (30, 90, 182, 365)
-SPANS = ("week", "month", "30", "90")    # the page's "against the period before" choices
+SPANS = ("30", "week", "month", "90")    # the page's "against the period before" choices
 
 
 class Cache:
@@ -48,7 +48,7 @@ def create_app(cache: Cache, compare: Cache | None = None) -> App:
 
     @app.get("/api/compare")
     def compare_periods(query):
-        span = query.get("span", "week")
+        span = query.get("span", "30")
         if compare is None:
             raise HttpError(404, "not available")
         if span not in SPANS:

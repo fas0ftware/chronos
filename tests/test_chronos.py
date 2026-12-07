@@ -452,7 +452,7 @@ def test_cli_compare(capsys):
 def test_web_compare(server):
     data = json.loads(_get(server, "/api/compare?span=month")[2])
     assert data["span"] == "month" and data["a"]["from"] == "2026-11-01" and data["b"]["to"] == "2026-10-27"
-    assert json.loads(_get(server, "/api/compare")[2])["span"] == "week"
+    assert json.loads(_get(server, "/api/compare")[2])["span"] == "30"
     for bad in ("year", "7", "../x"):
         with pytest.raises(urllib.error.HTTPError) as exc:
             _get(server, f"/api/compare?span={bad}")
