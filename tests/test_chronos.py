@@ -309,6 +309,13 @@ def test_streak_task_opens_only_when_at_risk_and_in_turkish():
     assert notify.iris_base("http://127.0.0.1:8090/chronos") == "http://127.0.0.1:8090"
     with pytest.raises(ValueError):
         notify.sync_tasks("http://10.0.0.5:8090/chronos", [])
+    for sneaky in ("http://127.0.0.1.example.com:8090/chronos", "http://127.0.0.1:80@example.com/chronos",
+                   "http://localhost@example.com/", "http://127.0.0.1:99999/x"):
+        with pytest.raises(ValueError):
+            notify.sync_tasks(sneaky, [])
+        with pytest.raises(ValueError):
+            notify.send(sneaky, "t", "b")
+    assert notify.allowed("http://[::1]:8090/chronos") and notify.allowed("https://ntfy.sh/topic")
 
 
 def test_config_lang():

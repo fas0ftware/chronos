@@ -7,7 +7,20 @@ import urllib.request
 from datetime import datetime
 from urllib.parse import urlsplit
 
-LOOPBACK = ("http://127.0.0.1", "http://localhost", "http://[::1]")
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def allowed(url: str) -> bool:
+    """http to this machine, or https anywhere; judged by the parsed host, because a prefix
+    test lets http://127.0.0.1.example.com or http://127.0.0.1:80@example.com through."""
+    try:
+        u = urlsplit(url)
+        _ = u.port  # raises ValueError on a bad port
+    except ValueError:
+        return False
+    if u.username is not None or u.password is not None or not u.hostname:
+        return False
+    return u.scheme == "https" or (u.scheme == "http" and u.hostname in LOOPBACK_HOSTS)
 
 
 def _days(n: int) -> str:
@@ -41,13 +54,13 @@ def reminder(s: dict, now: datetime, after_hour: int) -> tuple[str, str] | None:
 
 
 def send(url: str, title: str, body: str, priority: str = "default", tags: str = "calendar") -> None:
-    if not url.startswith(LOOPBACK + ("https://",)):
+    if not allowed(url):
         raise ValueError("send only to this machine (http://127.0.0.1) or over https")
     # Header values must be latin-1: keep titles ASCII-safe.
     safe_title = title.encode("ascii", "replace").decode()
     req = urllib.request.Request(url, data=body.encode(), method="POST",
                                  headers={"Title": safe_title, "Priority": priority, "Tags": tags})
-    # The scheme is checked above, so urlopen cannot be pointed at file:// or similar.
+    # Scheme and host are checked above, so urlopen cannot be pointed at file:// or similar.
     with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
         resp.read()
 
@@ -77,11 +90,11 @@ def iris_base(url: str) -> str:
 
 def sync_tasks(url: str, items: list[dict], source: str = "chronos") -> dict:
     """PUT the whole list to Iris (raises urllib.error.HTTPError 404 on an Iris without tasks)."""
-    if not url.startswith(LOOPBACK + ("https://",)):
+    if not allowed(url):
         raise ValueError("send only to this machine (http://127.0.0.1) or over https")
     req = urllib.request.Request(iris_base(url) + f"/api/tasks/{source}", method="PUT",
                                  data=json.dumps({"tasks": items}).encode(),
                                  headers={"Content-Type": "application/json"})
-    # The scheme is checked above.
+    # Scheme and host are checked above.
     with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
         return json.loads(resp.read() or b"{}")
