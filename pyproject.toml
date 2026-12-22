@@ -19,3 +19,6 @@ packages = ["chronos"]
 
 [tool.setuptools.package-data]
 chronos = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
